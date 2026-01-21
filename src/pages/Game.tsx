@@ -5,16 +5,32 @@ import { translationData } from "../data";
 // normalize
 const normalize = (text: string) => text.toLowerCase().trim();
 
+type Category =
+  | "all"
+  | "present"
+  | "past"
+  | "future"
+  | "communication"
+  | "interview"
+  | "friends"
+  | "house";
+
 export default function App() {
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<string[]>(() => {
+    const saved = localStorage.getItem("userAnswers");
+    return saved ? JSON.parse(saved) : [];
+  });
+
   const [showConfetti, setShowConfetti] = useState(false);
   const [badgeLevel, setBadgeLevel] = useState<"" | "bronze" | "silver" | "gold">("");
   const [streak, setStreak] = useState<number>(0);
+  const [category, setCategory] = useState<Category>("all");
 
   const handleChange = (value: string, index: number) => {
     const newArr = [...answers];
     newArr[index] = value;
     setAnswers(newArr);
+    localStorage.setItem("userAnswers", JSON.stringify(newArr));
   };
 
   const getWordStatus = (user: string, correct: string) => {
@@ -60,7 +76,7 @@ export default function App() {
     return "Shuru karo 📝";
   };
 
-  // Update badge level & confetti
+  // Badge + Confetti
   useEffect(() => {
     if (progressPercent >= 100) {
       setBadgeLevel("gold");
@@ -76,7 +92,7 @@ export default function App() {
     }
   }, [progressPercent]);
 
-  // Daily streak tracking
+  // Daily streak
   useEffect(() => {
     const today = new Date().toDateString();
     const lastDate = localStorage.getItem("lastPracticeDate");
@@ -89,22 +105,54 @@ export default function App() {
       );
 
       if (diff === 1) {
-        currentStreak += 1; // consecutive day
+        currentStreak += 1;
       } else if (diff > 1) {
-        currentStreak = 1; // streak reset
+        currentStreak = 1;
       }
     } else {
-      currentStreak = 1; // first day
+      currentStreak = 1;
     }
 
     setStreak(currentStreak);
     localStorage.setItem("streak", currentStreak.toString());
     localStorage.setItem("lastPracticeDate", today);
-  }, [progressPercent]); // update when progress changes
+  }, [progressPercent]);
+
+  // 🔹 Category Filter (index-safe)
+  const filteredData = translationData
+    .map((item, index) => ({ ...item, originalIndex: index }))
+    .filter((item) => {
+      if (category === "all") return true;
+
+      if (category === "present" || category === "past" || category === "future") {
+        return item.tense === category;
+      }
+
+      if (item.category) {
+        return item.category.toLowerCase() === category;
+      }
+
+      return false;
+    });
 
   return (
     <div className="container">
       <h1>Hindi → English Practice</h1>
+
+      {/* 🔹 Filter Buttons */}
+      <div className="filters">
+        {["all", "present", "past", "future", "communication", "interview", "friends", "house"].map(
+          (cat) => (
+            <button
+              key={cat}
+              className={category === cat ? "active" : ""}
+              onClick={() => setCategory(cat as Category)}
+            >
+              {cat.toUpperCase()}
+            </button>
+          )
+        )}
+      </div>
 
       {/* Confetti */}
       {showConfetti && <Confetti recycle={false} numberOfPieces={300} />}
@@ -122,7 +170,6 @@ export default function App() {
         </p>
         <p className="message">{getMessage()}</p>
 
-        {/* Badge */}
         {badgeLevel && (
           <div className={`badge ${badgeLevel}`}>
             {badgeLevel === "gold" && "🏆 Gold Badge!"}
@@ -131,11 +178,14 @@ export default function App() {
           </div>
         )}
 
-        {/* Daily streak */}
-        <p className="streak">🔥 Daily Streak: {streak} day{streak > 1 ? "s" : ""}</p>
+        <p className="streak">
+          🔥 Daily Streak: {streak} day{streak > 1 ? "s" : ""}
+        </p>
       </div>
 
-      {translationData.map((item, index) => {
+      {/* 🔹 Practice List */}
+      {filteredData.map((item) => {
+        const index = item.originalIndex;
         const userAnswer = answers[index] || "";
         const userWords = userAnswer.trim().split(/\s+/).filter(Boolean);
         const statuses = getWordStatus(userAnswer, item.correct);
@@ -145,7 +195,7 @@ export default function App() {
             {item.title && <h2 className="title">{item.title}</h2>}
 
             <div className="row">
-              <div className="hindi">{item.hindi}</div>
+              <div className="hindi">{index + 1} : {item.hindi}</div>
 
               <input
                 type="text"
@@ -163,8 +213,8 @@ export default function App() {
                       statuses[i] === "correct"
                         ? "word correct"
                         : statuses[i] === "wrong"
-                        ? "word ~wrong"
-                        : "word pending"
+                          ? "word wrong"
+                          : "word pending"
                     }
                   >
                     {word}{" "}

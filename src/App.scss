@@ -191,6 +191,38 @@ input:focus {
   }
 }
 
+/* Filter Buttons */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.filters button {
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid #334155;
+  background: #020617;
+  color: #f8fafc;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.filters button:hover {
+  background: #38bdf8;
+  color: #020617;
+}
+
+.filters button.active {
+  background: #22c55e;
+  color: #020617;
+  border-color: #22c55e;
+}
+
+
 
 
 /* Responsive */
