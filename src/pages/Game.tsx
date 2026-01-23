@@ -137,7 +137,7 @@ export default function App() {
 
   return (
     <div className="container">
-      <h1>Hindi → English Practice kro</h1>
+      <h1>Hindi → English Practice</h1>
 
       {/* 🔹 Filter Buttons */}
       <div className="filters">
